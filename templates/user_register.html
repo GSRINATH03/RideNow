@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Registration</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #dfe6ed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+        }
+
+        .wrapper {
+            display: flex;
+            align-items: stretch; /* Equal height for children */
+            gap: 20px;
+            flex-wrap: wrap;
+            max-width: 1200px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .image-container,
+        .container {
+            flex: 1 1 480px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+            box-shadow: 0px 4px 20px rgba(0,0,0,0.25);
+        }
+
+        /* Divider */
+        .divider {
+            width: 2px;
+            background-color: #444;
+        }
+
+        .container {
+            padding: 30px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-shadow: 0px 4px 20px rgba(0,0,0,0.15);
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #222;
+        }
+
+        input {
+            width: 90%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 5px;
+            border: 1px solid #bbb;
+            background-color: rgba(255,255,255,0.6);
+            transition: border-color 0.3s, background-color 0.3s;
+            font-size: 16px;
+        }
+
+        input:focus {
+            border-color: #4a90e2;
+            background-color: rgba(234, 242, 255, 0.7);
+            outline: none;
+        }
+
+        button {
+            width: 95%;
+            padding: 12px;
+            background-color: #4a90e2;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #357abd;
+        }
+
+        a {
+            display: block;
+            margin-top: 12px;
+            color: #555;
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        a:hover {
+            color: #000;
+        }
+
+        /* Tablets */
+        @media (max-width: 1024px) {
+            .image-container,
+            .container {
+                flex: 1 1 400px;
+            }
+        }
+
+        /* Mobile - stack vertically */
+        @media (max-width: 768px) {
+            .wrapper {
+                flex-direction: column;
+                align-items: center;
+                gap: 8px; /* Reduced gap between image and form */
+            }
+            .divider {
+                display: none; /* Remove divider */
+            }
+            .image-container,
+            .container {
+                width: 100%;
+                max-width: 400px;
+                height: auto;
+            }
+            .image-container img {
+                height: auto;
+                margin-bottom: 8px; /* Reduced space below image */
+            }
+        }
+
+        /* Small mobile */
+        @media (max-width: 480px) {
+            h2 {
+                font-size: 18px;
+                margin-bottom: 15px;
+            }
+            input, button {
+                width: 100%;
+                font-size: 14px;
+                padding: 10px;
+            }
+            a {
+                font-size: 13px;
+            }
+            .container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+    <!-- Image Section -->
+    <div class="image-container">
+        <img src="{{ url_for('static', filename='3.jpeg') }}" alt="Registration Image">
+    </div>
+
+    <!-- Form Section -->
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, msg in messages %}
+              <div class="alert alert-{{ category }}">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+        <h2>User Registration</h2>
+        <form method="POST">
+            <input type="text" name="username" placeholder="Username" required>
+            <input type="email" name="email" placeholder="Email" required>
+            <input type="tel" name="phone" placeholder="Phone Number" required>
+            <input type="password" name="password" placeholder="Password" required>
+            <button type="submit">Register</button>
+            <a href="{{ url_for('user_login') }}">Already have an account? Login</a>
+        </form>
+    </div>
+</div>
+</body>
+</html>

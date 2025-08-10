@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Method</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #f0f4ff, #d9e4ff);
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 500px;
+            margin: 50px auto;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 25px;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 25px;
+        }
+        label {
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: block;
+            color: #555;
+        }
+        input, .StripeElement {
+            width: 100%;
+            padding: 12px;
+            margin-top: 6px;
+            margin-bottom: 18px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        .StripeElement {
+            background-color: #fff;
+        }
+        button {
+            background-color: #6772e5;
+            color: white;
+            border: none;
+            padding: 14px;
+            width: 100%;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        button:hover {
+            background-color: #5469d4;
+        }
+        @media (max-width: 600px) {
+            .container {
+                margin: 20px;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Payment Method</h2>
+
+    <label for="cardholder-name">Cardholder Name</label>
+    <input type="text" id="cardholder-name" placeholder="John Doe" required>
+
+    <label for="card-element">Card Details</label>
+    <div id="card-element"></div>
+
+    <button id="checkout-button">Pay Now</button>
+</div>
+
+<!-- Stripe JS -->
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+    const stripe = Stripe("{{ public_key }}");
+    const elements = stripe.elements();
+
+    const style = {
+        base: {
+            color: "#32325d",
+            fontFamily: 'Arial, sans-serif',
+            fontSmoothing: "antialiased",
+            fontSize: "16px",
+            "::placeholder": { color: "#aab7c4" }
+        },
+        invalid: { color: "#fa755a", iconColor: "#fa755a" }
+    };
+
+    const card = elements.create("card", { style });
+    card.mount("#card-element");
+
+    document.getElementById("checkout-button").addEventListener("click", async () => {
+        const name = document.getElementById("cardholder-name").value.trim();
+        if (!name) {
+            alert("Please enter cardholder name");
+            return;
+        }
+
+        try {
+            const response = await fetch("/create-checkout-session", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ cardholder_name: name })
+            });
+
+            const session = await response.json();
+            if (!session.id) throw new Error("Invalid session ID");
+
+            const result = await stripe.redirectToCheckout({ sessionId: session.id });
+            if (result.error) {
+                alert(result.error.message);
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Payment initiation failed. Please try again.");
+        }
+    });
+</script>
+
+</body>
+</html>

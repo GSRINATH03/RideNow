@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Login</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #dfe6ed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+        }
+
+        .wrapper {
+            display: flex;
+            align-items: stretch; 
+            gap: 15px;
+            max-width: 1000px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 15px;
+            flex-wrap: nowrap;
+        }
+
+        .image-container {
+            flex: 1 1 450px;
+            display: flex;
+        }
+
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 12px;
+            box-shadow: 0px 4px 25px rgba(0,0,0,0.3);
+        }
+
+        .container {
+            flex: 1 1 450px;
+            padding: 25px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-shadow: 0px 4px 20px rgba(0,0,0,0.15);
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #222;
+            font-size: 26px;
+        }
+
+        input {
+            width: 90%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 6px;
+            border: 1px solid #bbb;
+            background-color: rgba(255,255,255,0.6);
+            transition: border-color 0.3s, background-color 0.3s;
+            font-size: 16px;
+        }
+
+        input:focus {
+            border-color: #4a90e2;
+            background-color: rgba(234, 242, 255, 0.7);
+            outline: none;
+        }
+
+        button {
+            width: 95%;
+            padding: 12px;
+            background-color: #4a90e2;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-size: 16px;
+            margin-top: 5px;
+        }
+
+        button:hover {
+            background-color: #357abd;
+        }
+
+        a {
+            display: block;
+            margin-top: 12px;
+            color: #555;
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        a:hover {
+            color: #000;
+        }
+
+        /* Medium screens - reduce gap but keep side-by-side */
+        @media (max-width: 900px) {
+            .wrapper {
+                gap: 10px;
+                padding: 10px;
+            }
+            .image-container,
+            .container {
+                flex: 1 1 350px;
+            }
+        }
+
+        /* Small screens - stack vertically */
+        @media (max-width: 700px) {
+            .wrapper {
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
+            }
+            .image-container,
+            .container {
+                width: 100%;
+                max-width: 400px;
+            }
+            .image-container img {
+                max-height: 250px; /* Ensures image is fully visible */
+                object-fit: cover;
+            }
+        }
+
+        /* Extra small screens - show image but make it compact */
+        @media (max-width: 450px) {
+            .image-container img {
+                max-height: 200px;
+                border-radius: 10px;
+            }
+            .container {
+                max-width: 100%;
+                padding: 20px;
+            }
+            h2 {
+                font-size: 22px;
+            }
+            input, button {
+                font-size: 14px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+    <!-- Image Section -->
+    <div class="image-container">
+        <img src="{{ url_for('static', filename='4.jpeg') }}" alt="Login Image">
+    </div>
+
+    <!-- Form Section -->
+    <div class="container">
+         {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, msg in messages %}
+              <div class="alert alert-{{ category }}">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+        <h2>User Login</h2>
+        <form method="POST">
+            <input type="email" name="email" placeholder="Email" required>
+            <input type="password" name="password" placeholder="Password" required>
+            <button type="submit">Login</button>
+            <a href="{{ url_for('user_register') }}">Don't have an account? Register</a>
+        </form>
+    </div>
+</div>
+</body>
+</html>

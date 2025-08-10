@@ -1,0 +1,365 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Booking</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <!-- Leaflet Routing Machine CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      margin: 0;
+      padding: 10px;
+    }
+    .phone {
+      max-width: 900px;
+      margin: auto;
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
+      padding-bottom: 20px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      font-weight: bold;
+      background: #f9f9f9;
+    }
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 12px;
+      margin: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .vehicles {
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+    }
+    .vehicle-card {
+      text-align: center;
+      padding: 8px;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      transition: 0.3s;
+      flex: 1 1 120px;
+      margin: 5px;
+    }
+    .vehicle-card.selected {
+      border: 2px solid #ffcc00;
+      background: #fff8e1;
+    }
+    .input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 8px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+    .cta {
+      background: gold;
+      padding: 12px;
+      text-align: center;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 12px;
+      display: inline-block;
+      transition: background 0.3s;
+    }
+    .cta:hover {
+      background: #e6c200;
+    }
+    #map {
+      height: 400px;
+      width: 100%;
+      border-radius: 8px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .small-muted {
+      color: gray;
+      font-size: 14px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .pickup-drop {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .pickup-drop > div {
+      flex: 1 1 300px;
+      min-width: 280px;
+    }
+
+    /* Responsive Styles */
+    @media (max-width: 768px) {
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+      .pickup-drop {
+        flex-direction: column;
+      }
+      #map {
+        height: 300px;
+      }
+      .controls {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .cta {
+        width: 100%;
+        text-align: center;
+      }
+      .row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 5px;
+      }
+      .phone {
+        border-radius: 0;
+      }
+      #map {
+        height: 250px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="header">
+      <div class="back" onclick="history.back()">&lt;</div>
+      <div class="title">Request to book</div>
+      <div style="width:36px"></div>
+    </div>
+
+    <div class="card">
+      <div class="pickup-drop">
+        <div>
+          <div class="section-title">Pickup & Drop</div>
+          <select id="pickup" class="input" onchange="updateDistance()">
+            <option value="">Select Pickup</option>
+          </select>
+          <select id="drop" class="input" onchange="updateDistance()">
+            <option value="">Select Drop</option>
+          </select>
+          <input id="distance" type="number" class="input" placeholder="Total KMs" readonly>
+          <div style="margin-top:8px;">
+            <div class="controls">
+              <a class="cta" id="startTrackBtn" href="#" onclick="startTracking(event)">Start Live Track</a>
+              <a class="cta" id="simulateBtn" href="#" onclick="startSimulation(event)">Simulate</a>
+              <label style="margin-left:auto"><input id="useIoT" type="checkbox"> Use IoT device (MQTT)</label>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div id="map"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div><strong>Fare preview</strong></div>
+      <div class="row"><div>Total Fare:</div><div id="fare">₹ 0</div></div>
+      <div class="row"><div>GST (18%):</div><div id="gst">₹ 0</div></div>
+      <div class="row"><div>Discount (10%):</div><div id="discount">₹ 0</div></div>
+      <hr>
+      <div class="row" style="font-weight:bold"><div>Total Amount:</div><div id="total">₹ 0</div></div>
+
+      <a href="{{ url_for('payment_page') }}">
+        <div class="cta" onclick="calculateFare()">Proceed to Pay</div>
+      </a>
+    </div>
+
+    <div style="text-align:center;" class="footer-note">Made with ❤️ — Offline demo</div>
+  </div>
+
+  <!-- socket.io client -->
+  <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Leaflet Routing Machine JS -->
+  <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+
+<script>
+  const selectedVehicleFromServer = "{{ vehicle }}";
+  const trackingRoom = "{{ tracking_room }}"; 
+
+  const rates = { car: 15, auto: 10, bike: 7 };
+
+  const distanceMatrix = {
+    "Vijayawada": { "Hyderabad": 275, "Vizag": 350, "Bangalore": 660, "Chennai": 455, "Guntur": 35 },
+    "Hyderabad": { "Vijayawada": 275, "Vizag": 620, "Bangalore": 570, "Chennai": 630, "Guntur": 300 },
+    "Vizag": { "Vijayawada": 350, "Hyderabad": 620, "Bangalore": 1050, "Chennai": 800, "Guntur": 380 },
+    "Bangalore": { "Vijayawada": 660, "Hyderabad": 570, "Vizag": 1050, "Chennai": 350, "Guntur": 695 },
+    "Chennai": { "Vijayawada": 455, "Hyderabad": 630, "Vizag": 800, "Bangalore": 350, "Guntur": 420 },
+    "Guntur": { "Vijayawada": 35, "Hyderabad": 300, "Vizag": 380, "Bangalore": 695, "Chennai": 420 }
+  };
+  const cities = Object.keys(distanceMatrix);
+
+  function populateDropdowns() {
+    const pickupSelect = document.getElementById('pickup');
+    const dropSelect = document.getElementById('drop');
+    cities.forEach(city => {
+      pickupSelect.innerHTML += `<option value="${city}">${city}</option>`;
+      dropSelect.innerHTML += `<option value="${city}">${city}</option>`;
+    });
+  }
+
+  function updateDistance() {
+    const pickup = document.getElementById('pickup').value;
+    const drop = document.getElementById('drop').value;
+
+    if (pickup && drop) {
+      if (pickup === drop) {
+        alert("Pickup and Drop cannot be the same!");
+        document.getElementById('distance').value = '';
+        resetFare();
+        return;
+      }
+      const distance = distanceMatrix[pickup]?.[drop] || 0;
+      document.getElementById('distance').value = distance;
+      calculateFare();
+    } else {
+      document.getElementById('distance').value = '';
+      resetFare();
+    }
+  }
+
+  function calculateFare() {
+    let distance = parseFloat(document.getElementById('distance').value) || 0;
+    let fare = distance * rates[selectedVehicleFromServer];
+    let gst = fare * 0.18;
+    let discount = fare * 0.10;
+    let total = fare + gst - discount;
+
+    document.getElementById('fare').innerText = `₹ ${fare.toFixed(2)}`;
+    document.getElementById('gst').innerText = `₹ ${gst.toFixed(2)}`;
+    document.getElementById('discount').innerText = `₹ ${discount.toFixed(2)}`;
+    document.getElementById('total').innerText = `₹ ${total.toFixed(2)}`;
+  }
+
+  function resetFare() {
+    document.getElementById('fare').innerText = '₹ 0';
+    document.getElementById('gst').innerText = '₹ 0';
+    document.getElementById('discount').innerText = '₹ 0';
+    document.getElementById('total').innerText = '₹ 0';
+  }
+
+  let map = L.map('map', { center: [17.3850, 78.4867], zoom: 6 });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  let vehicleMarker = null;
+  let pathLatLngs = [];
+  let pathPolyline = L.polyline(pathLatLngs).addTo(map);
+
+  let routeControl = null;
+
+  const socket = io();
+
+  socket.on("connect", () => {
+    socket.emit("join_room", {room: trackingRoom});
+  });
+
+  socket.on("initial_positions", (data) => {
+    if (data.positions && data.positions.length) {
+      data.positions.forEach(p => plotPosition(p));
+    }
+  });
+
+  socket.on("position_update", (data) => {
+    plotPosition(data.position);
+  });
+
+  function plotPosition(p) {
+    const lat = parseFloat(p.lat);
+    const lng = parseFloat(p.lng);
+    if (!isFinite(lat) || !isFinite(lng)) return;
+    pathLatLngs.push([lat, lng]);
+    if (!vehicleMarker) {
+      vehicleMarker = L.marker([lat, lng]).addTo(map);
+    } else {
+      vehicleMarker.setLatLng([lat, lng]);
+    }
+    pathPolyline.setLatLngs(pathLatLngs);
+    const bounds = L.latLngBounds(pathLatLngs);
+    map.fitBounds(bounds.pad(0.25));
+  }
+
+  function startTracking(e) {
+    e.preventDefault();
+    alert("Live tracking started for room: " + trackingRoom);
+  }
+
+  function startSimulation(e) {
+    e.preventDefault();
+    const pickup = document.getElementById('pickup').value;
+    const drop = document.getElementById('drop').value;
+    if (!pickup || !drop) { alert("Select both pickup and drop to simulate."); return; }
+
+    const geo = {
+      "Vijayawada": [16.5062, 80.6480],
+      "Hyderabad": [17.3850, 78.4867],
+      "Vizag": [17.6868, 83.2185],
+      "Bangalore": [12.9716,77.5946],
+      "Chennai": [13.0827,80.2707],
+      "Guntur": [16.3067,80.4365]
+    };
+
+    const from = geo[pickup];
+    const to = geo[drop];
+    if (!from || !to) { alert("Geolocation not known for selected city."); return; }
+
+    if (routeControl) {
+      map.removeControl(routeControl);
+    }
+
+    routeControl = L.Routing.control({
+        waypoints: [
+            L.latLng(from[0], from[1]),
+            L.latLng(to[0], to[1])
+        ],
+        routeWhileDragging: false,
+        draggableWaypoints: false,
+        addWaypoints: false
+    }).addTo(map);
+
+    socket.emit("client_start_simulation", { room: trackingRoom, from: from, to: to, interval: 0.3 });
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    populateDropdowns();
+    calculateFare();
+  });
+</script>
+</body>
+</html>

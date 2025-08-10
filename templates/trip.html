@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Trip Details & Live Tracking</title>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <!-- Google Maps API -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; }
+        #map { height: 400px; width: 100%; margin-top: 10px; }
+        .details { margin: 20px; }
+        h1 { margin-left: 20px; }
+    </style>
+</head>
+<body>
+    <h1>🚗 Live Trip Tracking</h1>
+    <div class="details">
+        <h3>User Details</h3>
+        <p><strong>Name:</strong> {{ username }}</p>
+        <p><strong>Email:</strong> {{ email }}</p>
+
+        <h3>Trip Details</h3>
+        <p><strong>Vehicle:</strong> {{ vehicle }}</p>
+        <p><strong>Room ID:</strong> {{ room_id }}</p>
+    </div>
+
+    <div id="map"></div>
+
+    <script>
+        let socket = io();
+        const room = "{{ room_id }}";
+
+        let map, marker, pathPolyline;
+        let pathCoordinates = [];
+
+        function initMap(lat = 20.5937, lng = 78.9629) { // Default: India center
+            const center = { lat: lat, lng: lng };
+            map = new google.maps.Map(document.getElementById("map"), {
+                zoom: 14,
+                center: center
+            });
+
+            marker = new google.maps.Marker({
+                position: center,
+                map: map,
+                icon: {
+                    url: "https://maps.google.com/mapfiles/ms/icons/blue-dot.png",
+                    scaledSize: new google.maps.Size(40, 40)
+                }
+            });
+
+            pathPolyline = new google.maps.Polyline({
+                path: pathCoordinates,
+                geodesic: true,
+                strokeColor: "#FF0000",
+                strokeOpacity: 1.0,
+                strokeWeight: 2,
+                map: map
+            });
+        }
+
+        // Join tracking room
+        socket.emit("join_room", { room });
+
+        socket.on("initial_positions", data => {
+            if (data.positions.length > 0) {
+                let first = data.positions[0];
+                initMap(first.lat, first.lng);
+                data.positions.forEach(pos => {
+                    updateMap(pos.lat, pos.lng);
+                });
+            } else {
+                initMap(); // Default map center
+            }
+        });
+
+        socket.on("position_update", data => {
+            let pos = data.position;
+            updateMap(pos.lat, pos.lng);
+        });
+
+        function updateMap(lat, lng) {
+            const newLatLng = { lat: lat, lng: lng };
+            pathCoordinates.push(newLatLng);
+            marker.setPosition(newLatLng);
+            map.panTo(newLatLng);
+            pathPolyline.setPath(pathCoordinates);
+        }
+    </script>
+</body>
+</html>
